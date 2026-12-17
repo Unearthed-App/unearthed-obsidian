@@ -31,7 +31,7 @@ Highlights and notes made in the KOReader app can now also be sent to Unearthed,
 
 ## Tags
 
-Unearthed.app (Unearthed Online) has a comprehensive solution for tagging highlights and notes. You can do this manually (and quickly via inline highlighting text) or you can let AI help you tag and extract ideas. Within unearthed.app you will be able to see a graph view of all of your books, highlights, and tags connected together. These tags will be sent to your Obsidian vault as well, allowing you to connect your ideas together and keep them offline.
+Unearthed.app (Unearthed Online) has a comprehensive solution for tagging highlights and notes. You can tag manually, including by selecting text inline. Within unearthed.app you will be able to see a graph view of all of your books, highlights, and tags connected together. These tags will be sent to your Obsidian vault as well, allowing you to connect your ideas together and keep them offline.
 
 You can choose how tags are applied in **Plugin Settings → Tag mode**:
 
