@@ -1,4 +1,4 @@
-import {
+﻿import {
 	App,
 	Notice,
 	PluginSettingTab,
@@ -23,7 +23,12 @@ type ColorKey =
 	| "purple"
 	| "gray";
 
+type ConnectionMode = "online" | "local";
+
 interface UnearthedSettings {
+	connectionMode: ConnectionMode;
+	localServerUrl: string;
+	localSecret: string;
 	unearthedApiKey: string;
 	unearthedUserId: string;
 	autoSync: boolean;
@@ -79,6 +84,7 @@ const SOURCE_TEMPLATE_OPTIONS = [
 	"type",
 	"origin",
 	"asin",
+	"url",
 	"ignored",
 	"createdAt",
 ];
@@ -105,6 +111,7 @@ function normalizeColor(color: string) {
 	if (!color) return "";
 	let c = color.trim().toLowerCase();
 	if (c === "grey") c = "gray";
+	if (c === "aqua") c = "cyan";
 	return c;
 }
 
@@ -122,6 +129,9 @@ const DEFAULT_COLOR_MAP: Record<string, string> = {
 };
 
 const DEFAULT_SETTINGS: UnearthedSettings = {
+	connectionMode: "online",
+	localServerUrl: "",
+	localSecret: "",
 	unearthedApiKey: "",
 	unearthedUserId: "",
 	autoSync: false,
@@ -164,6 +174,8 @@ interface UnearthedData {
 	ignored: boolean;
 	createdAt: string;
 	asin: string;
+	url?: string;
+	articleContent?: string;
 	quotes: UnearthedQuote[];
 }
 
@@ -295,7 +307,11 @@ async function syncData(plugin: Unearthed, applyTheData = true) {
 				const fileName = SOURCE_TEMPLATE_OPTIONS.reduce((acc, key) => {
 					const value = item[key as keyof UnearthedData];
 					const stringValue =
-						typeof value === "string" ? value : String(value);
+						value == null
+							? ""
+							: typeof value === "string"
+							? value
+							: String(value);
 					return acc.replace(
 						new RegExp(`{{${key}}}`, "g"),
 						stringValue
@@ -337,16 +353,54 @@ async function requestWithTimeout(
 	]);
 }
 
+function normalizeLocalServerUrl(raw: string): string {
+	const trimmed = (raw || "").trim().replace(/\/+$/, "");
+	if (!trimmed) return "";
+	if (/^https?:\/\//i.test(trimmed)) return trimmed;
+	return `https://${trimmed}`;
+}
+
+function getApiConfig(settings: UnearthedSettings): {
+	sourcesUrl: string;
+	tagsUrl: string;
+	dailyReflectionUrl: string;
+	authHeader: string;
+} {
+	if (settings.connectionMode === "local") {
+		const baseUrl = normalizeLocalServerUrl(settings.localServerUrl);
+		const secret = (settings.localSecret || "").trim();
+		if (!baseUrl || !secret) {
+			throw new Error(
+				"Unearthed Local is not configured. Set your Server URL and Secret in Unearthed plugin settings."
+			);
+		}
+		return {
+			sourcesUrl: `${baseUrl}/api/obsidian/sources`,
+			tagsUrl: `${baseUrl}/api/obsidian/tags`,
+			dailyReflectionUrl: `${baseUrl}/api/obsidian/daily-reflection`,
+			authHeader: `Bearer ${secret}`,
+		};
+	}
+
+	return {
+		sourcesUrl: "https://unearthed.app/api/public/obs-obsidian-get",
+		tagsUrl: "https://unearthed.app/api/public/obs-obsidian-get-tags",
+		dailyReflectionUrl:
+			"https://unearthed.app/api/public/obs-daily-reflection",
+		authHeader: `Bearer ${settings.unearthedApiKey}~~~${settings.unearthedUserId}`,
+	};
+}
+
 async function fetchSources(plugin: Unearthed) {
-	const settings = plugin.settings;
+	const api = getApiConfig(plugin.settings);
 
 	const response = (await requestWithTimeout(
 		{
-			url: "https://unearthed.app/api/public/obs-obsidian-get",
+			url: api.sourcesUrl,
 			method: "GET",
 			headers: {
 				"Content-Type": "application/json",
-				Authorization: `Bearer ${settings.unearthedApiKey}~~~${settings.unearthedUserId}`,
+				Authorization: api.authHeader,
 			},
 		},
 		80000
@@ -356,16 +410,15 @@ async function fetchSources(plugin: Unearthed) {
 }
 
 async function fetchTags(plugin: Unearthed) {
-	const settings = plugin.settings;
-
 	try {
+		const api = getApiConfig(plugin.settings);
 		const response = (await requestWithTimeout(
 			{
-				url: "https://unearthed.app/api/public/obs-obsidian-get-tags",
+				url: api.tagsUrl,
 				method: "GET",
 				headers: {
 					"Content-Type": "application/json",
-					Authorization: `Bearer ${settings.unearthedApiKey}~~~${settings.unearthedUserId}`,
+					Authorization: api.authHeader,
 				},
 			},
 			80000
@@ -400,7 +453,7 @@ async function applyData(plugin: Unearthed, data: UnearthedData[]) {
 	const types = Array.from(
 		new Set(
 			data.map((item: { type: string }) =>
-				firstLetterUppercase(item.type)
+				toSafeTypeFolderName(item.type)
 			)
 		)
 	);
@@ -426,14 +479,18 @@ async function applyData(plugin: Unearthed, data: UnearthedData[]) {
 			await new Promise((resolve) => setTimeout(resolve, 0));
 		}
 
-		const folderPath = `${parentFolderPath}${firstLetterUppercase(
+		const folderPath = `${parentFolderPath}${toSafeTypeFolderName(
 			item.type
 		)}s/`;
 
 		const fileName = SOURCE_TEMPLATE_OPTIONS.reduce((acc, key) => {
 			const value = item[key as keyof UnearthedData];
 			const stringValue =
-				typeof value === "string" ? value : String(value);
+				value == null
+					? ""
+					: typeof value === "string"
+					? value
+					: String(value);
 			return acc.replace(new RegExp(`{{${key}}}`, "g"), stringValue);
 		}, plugin.settings.sourceFilenameTemplate);
 		const filePath = `${folderPath}${toSafeFileName(plugin, fileName)}.md`;
@@ -522,6 +579,14 @@ async function applyData(plugin: Unearthed, data: UnearthedData[]) {
 			}
 		} catch (error) {
 			updatedFileContent = fileContent;
+		}
+
+		if (
+			item.articleContent &&
+			!updatedFileContent.includes("## Article Content\n\n")
+		) {
+			const sep = updatedFileContent.endsWith("\n") ? "" : "\n";
+			updatedFileContent += `${sep}\n## Article Content\n\n${item.articleContent}\n\n---\n`;
 		}
 
 		const template = plugin.settings.quoteTemplate;
@@ -1121,15 +1186,15 @@ async function appendToDailyNote(
 }
 
 async function fetchDailyReflection(plugin: Unearthed) {
-	const settings = plugin.settings;
+	const api = getApiConfig(plugin.settings);
 
 	const response = (await requestWithTimeout(
 		{
-			url: "https://unearthed.app/api/public/obs-daily-reflection",
+			url: api.dailyReflectionUrl,
 			method: "GET",
 			headers: {
 				"Content-Type": "application/json",
-				Authorization: `Bearer ${settings.unearthedApiKey}~~~${settings.unearthedUserId}`,
+				Authorization: api.authHeader,
 			},
 		},
 		80000
@@ -1232,30 +1297,169 @@ class UnearthedSettingTab extends PluginSettingTab {
 		containerEl.empty();
 
 		new Setting(containerEl)
-			.setName("Unearthed API key")
-			.setDesc("Copy and paste your API key from unearthed.app")
-			.addText((text) =>
-				text
-					.setPlaceholder("Enter your secret")
-					.setValue(this.plugin.settings.unearthedApiKey)
+			.setName("Connection mode")
+			.setDesc(
+				"Choose whether to sync from Unearthed Online (unearthed.app) or your own Unearthed Local server (Docker / Desktop via Tailscale)."
+			)
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOption("online", "Unearthed Online (unearthed.app)")
+					.addOption("local", "Unearthed Local (Self-Hosted)")
+					.setValue(this.plugin.settings.connectionMode || "online")
 					.onChange(async (value) => {
-						this.plugin.settings.unearthedApiKey = value;
+						this.plugin.settings.connectionMode =
+							value === "local" ? "local" : "online";
 						await this.plugin.saveSettings();
+						this.display();
 					})
 			);
 
-		new Setting(containerEl)
-			.setName("Unearthed User ID")
-			.setDesc("Copy and paste your Unearthed user ID from unearthed.app")
-			.addText((text) =>
-				text
-					.setPlaceholder("Enter your User ID")
-					.setValue(this.plugin.settings.unearthedUserId)
-					.onChange(async (value) => {
-						this.plugin.settings.unearthedUserId = value;
-						await this.plugin.saveSettings();
-					})
-			);
+		if (this.plugin.settings.connectionMode === "local") {
+			new Setting(containerEl)
+				.setName("Unearthed Local Server URL")
+				.setDesc(
+					"Your Tailscale HTTPS URL (e.g. https://unearthed.your-tailnet.ts.net) or http://localhost:6545 if Unearthed Local is on this same computer."
+				)
+				.addText((text) =>
+					text
+						.setPlaceholder("https://unearthed.your-tailnet.ts.net")
+						.setValue(this.plugin.settings.localServerUrl || "")
+						.onChange(async (value) => {
+							this.plugin.settings.localServerUrl = value;
+							await this.plugin.saveSettings();
+						})
+				);
+
+			new Setting(containerEl)
+				.setName("Unearthed Local Secret")
+				.setDesc(
+					"Paste the Secret from Unearthed Local -> Settings -> Connection Details."
+				)
+				.addText((text) =>
+					text
+						.setPlaceholder("Enter your Unearthed Local secret")
+						.setValue(this.plugin.settings.localSecret || "")
+						.onChange(async (value) => {
+							this.plugin.settings.localSecret = value;
+							await this.plugin.saveSettings();
+						})
+				);
+
+			new Setting(containerEl)
+				.setName("Test connection")
+				.setDesc(
+					"Verify that Obsidian can reach your Unearthed Local server."
+				)
+				.addButton((button) =>
+					button
+						.setButtonText("Test connection")
+						.onClick(async () => {
+							const baseUrl = normalizeLocalServerUrl(
+								this.plugin.settings.localServerUrl
+							);
+							const secret = (
+								this.plugin.settings.localSecret || ""
+							).trim();
+							if (!baseUrl || !secret) {
+								new Notice(
+									"Enter both Server URL and Secret first."
+								);
+								return;
+							}
+							button.setDisabled(true);
+							button.setButtonText("Testing...");
+							try {
+								const resp = (await requestWithTimeout(
+									{
+										url: `${baseUrl}/api/sync/ping`,
+										method: "GET",
+										headers: {
+											Authorization: `Bearer ${secret}`,
+										},
+									},
+									10000
+								)) as { status: number; json?: { deviceName?: string } };
+								if (resp.status >= 200 && resp.status < 300) {
+									const name =
+										resp.json?.deviceName ||
+										"Unearthed Local";
+									new Notice(`Connected to ${name}!`);
+								} else {
+									new Notice(
+										`Connection failed (HTTP ${resp.status}). Check your Secret and Server URL.`
+									);
+								}
+							} catch (err) {
+								const msg =
+									err instanceof Error
+										? err.message
+										: "Unknown error";
+								new Notice(
+									`Connection failed: ${msg}. Make sure Tailscale is connected and Unearthed Local is running.`
+								);
+							} finally {
+								button.setDisabled(false);
+								button.setButtonText("Test connection");
+							}
+						})
+				);
+
+			const guideEl = containerEl.createDiv({
+				cls: "setting-item-description",
+			});
+			guideEl.style.padding = "12px 14px";
+			guideEl.style.marginBottom = "16px";
+			guideEl.style.borderRadius = "8px";
+			guideEl.style.border = "1px solid var(--background-modifier-border)";
+			guideEl.style.backgroundColor = "var(--background-secondary)";
+			guideEl.style.lineHeight = "1.5";
+			guideEl.createEl("strong", {
+				text: "Unearthed Local setup checklist (Desktop & Obsidian Mobile):",
+			});
+			const list = guideEl.createEl("ol");
+			list.style.margin = "8px 0 4px 18px";
+			list.style.padding = "0";
+			list.createEl("li", {
+				text: "In Unearthed Local -> Settings -> Connection Details, set a Secret and click Save.",
+			});
+			list.createEl("li", {
+				text: "In Unearthed Local -> Settings -> Obsidian, choose Via Obsidian Plugin so Unearthed Local does not also write directly to a folder.",
+			});
+			list.createEl("li", {
+				text: "Connect this device (Desktop, iOS, or Android) to your Tailscale network, enter your Tailscale URL (https://unearthed.<your-tailnet>.ts.net) and Secret above, then click Test connection.",
+			});
+			list.createEl("li", {
+				text: "Your Obsidian vault does not need to be on the same machine as Unearthed Local. All folder, template, and Daily Reflection settings below control how this plugin writes to your vault.",
+			});
+		} else {
+			new Setting(containerEl)
+				.setName("Unearthed API key")
+				.setDesc("Copy and paste your API key from unearthed.app")
+				.addText((text) =>
+					text
+						.setPlaceholder("Enter your secret")
+						.setValue(this.plugin.settings.unearthedApiKey)
+						.onChange(async (value) => {
+							this.plugin.settings.unearthedApiKey = value;
+							await this.plugin.saveSettings();
+						})
+				);
+
+			new Setting(containerEl)
+				.setName("Unearthed User ID")
+				.setDesc(
+					"Copy and paste your Unearthed user ID from unearthed.app"
+				)
+				.addText((text) =>
+					text
+						.setPlaceholder("Enter your User ID")
+						.setValue(this.plugin.settings.unearthedUserId)
+						.onChange(async (value) => {
+							this.plugin.settings.unearthedUserId = value;
+							await this.plugin.saveSettings();
+						})
+				);
+		}
 
 		new Setting(containerEl)
 			.setName("Auto sync")
@@ -1598,6 +1802,12 @@ class UnearthedSettingTab extends PluginSettingTab {
 					.setWarning()
 					.onClick(async () => {
 						// Preserve API credentials and last sync date
+						const preservedMode =
+							this.plugin.settings.connectionMode;
+						const preservedLocalUrl =
+							this.plugin.settings.localServerUrl;
+						const preservedLocalSecret =
+							this.plugin.settings.localSecret;
 						const preservedApiKey =
 							this.plugin.settings.unearthedApiKey;
 						const preservedUserId =
@@ -1619,6 +1829,9 @@ class UnearthedSettingTab extends PluginSettingTab {
 							DAILY_REFLECTION_TEMPLATE_EXAMPLE;
 
 						// Restore preserved values
+						this.plugin.settings.connectionMode = preservedMode;
+						this.plugin.settings.localServerUrl = preservedLocalUrl;
+						this.plugin.settings.localSecret = preservedLocalSecret;
 						this.plugin.settings.unearthedApiKey = preservedApiKey;
 						this.plugin.settings.unearthedUserId = preservedUserId;
 						this.plugin.settings.lastSyncDate =
@@ -1706,5 +1919,14 @@ function toSafeFileName(
 }
 
 function firstLetterUppercase(str: string) {
+	if (!str) return "";
 	return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+}
+
+function toSafeTypeFolderName(type: string) {
+	const cleaned = (type || "")
+		.replace(/[\\/:*?"<>|]/g, "-")
+		.replace(/\s+/g, " ")
+		.trim();
+	return firstLetterUppercase(cleaned || "Book");
 }
