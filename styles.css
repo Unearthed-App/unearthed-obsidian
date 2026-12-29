@@ -1,0 +1,26 @@
+.unearthed-local-guide {
+	padding: 12px 14px;
+	margin-bottom: 16px;
+	border-radius: 8px;
+	border: 1px solid var(--background-modifier-border);
+	background-color: var(--background-secondary);
+	line-height: 1.5;
+}
+
+.unearthed-local-guide-list {
+	margin: 8px 0 4px 18px;
+	padding: 0;
+}
+
+.unearthed-template-textarea {
+	height: 200px;
+}
+
+.unearthed-color-input {
+	width: 50px;
+	height: 24px;
+}
+
+.unearthed-color-reset-btn {
+	margin-left: 10px;
+}

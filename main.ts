@@ -348,7 +348,7 @@ async function requestWithTimeout(
 	return Promise.race([
 		requestUrl(requestParams),
 		new Promise((_, reject) =>
-			setTimeout(() => reject(new Error("Request timeout")), timeoutMs)
+			window.setTimeout(() => reject(new Error("Request timeout")), timeoutMs)
 		),
 	]);
 }
@@ -446,7 +446,7 @@ async function applyData(plugin: Unearthed, data: UnearthedData[]) {
 		if (!abstractFile || !(abstractFile instanceof TFolder)) {
 			await plugin.app.vault.createFolder(parentFolderPath);
 		}
-	} catch (error) {
+	} catch {
 		// No folder created
 	}
 
@@ -467,7 +467,7 @@ async function applyData(plugin: Unearthed, data: UnearthedData[]) {
 			} else {
 				// No folder created
 			}
-		} catch (error) {
+		} catch {
 			// No folder created
 		}
 	}
@@ -476,7 +476,7 @@ async function applyData(plugin: Unearthed, data: UnearthedData[]) {
 		const item = data[i];
 
 		if (i % 5 === 0) {
-			await new Promise((resolve) => setTimeout(resolve, 0));
+			await new Promise((resolve) => window.setTimeout(resolve, 0));
 		}
 
 		const folderPath = `${parentFolderPath}${toSafeTypeFolderName(
@@ -539,13 +539,10 @@ async function applyData(plugin: Unearthed, data: UnearthedData[]) {
 							}
 							return acc;
 						} else {
-							console.log("REPLACE key", key);
-							const toReturn = acc.replace(
+							return acc.replace(
 								new RegExp(`{{${key}}}`, "g"),
 								stringValue
 							);
-							console.log("toReturn", toReturn);
-							return toReturn;
 						}
 					}
 					return acc;
@@ -577,7 +574,7 @@ async function applyData(plugin: Unearthed, data: UnearthedData[]) {
 			} else {
 				updatedFileContent = fileContent;
 			}
-		} catch (error) {
+		} catch {
 			updatedFileContent = fileContent;
 		}
 
@@ -744,7 +741,7 @@ async function applyData(plugin: Unearthed, data: UnearthedData[]) {
 			} else {
 				await plugin.app.vault.create(filePath, updatedFileContent);
 			}
-		} catch (error) {
+		} catch {
 			// Error updating or creating file
 		}
 	}
@@ -759,7 +756,7 @@ async function applyTagsAsFiles(plugin: Unearthed, data: UnearthedTagData[]) {
 		if (!abstractFile || !(abstractFile instanceof TFolder)) {
 			await plugin.app.vault.createFolder(parentFolderPath);
 		}
-	} catch (error) {
+	} catch {
 		// No folder created
 	}
 
@@ -767,7 +764,7 @@ async function applyTagsAsFiles(plugin: Unearthed, data: UnearthedTagData[]) {
 		const tag = data[i];
 
 		if (i % 3 === 0) {
-			await new Promise((resolve) => setTimeout(resolve, 0));
+			await new Promise((resolve) => window.setTimeout(resolve, 0));
 		}
 
 		let fileName = toSafeFileName(plugin, tag.title);
@@ -842,7 +839,7 @@ async function applyTagsAsFiles(plugin: Unearthed, data: UnearthedTagData[]) {
 								}
 							}
 						}
-					} catch (error) {
+					} catch {
 						// Skip this folder if there's an error
 					}
 				}
@@ -890,11 +887,11 @@ async function applyTagsAsFiles(plugin: Unearthed, data: UnearthedTagData[]) {
 				// File doesn't exist, create it
 				await plugin.app.vault.create(filePath, fileContent);
 			}
-		} catch (error) {
+		} catch {
 			// Error handling file, try to create it
 			try {
 				await plugin.app.vault.create(filePath, fileContent);
-			} catch (createError) {
+			} catch {
 				// Failed to create file
 			}
 		}
@@ -917,7 +914,7 @@ async function applyTagsAsProperties(plugin: Unearthed, data: UnearthedTagData[]
 		const tag = data[i];
 
 		if (i % 3 === 0) {
-			await new Promise((resolve) => setTimeout(resolve, 0));
+			await new Promise((resolve) => window.setTimeout(resolve, 0));
 		}
 
 		if (!tag.sourceIds || tag.sourceIds.length === 0) continue;
@@ -1064,7 +1061,7 @@ async function appendToDailyNote(
 				if (!existing || !(existing instanceof TFolder)) {
 					await plugin.app.vault.createFolder(currentPath);
 				}
-			} catch (error) {
+			} catch {
 				// Folder already exists or cannot be created
 			}
 		}
@@ -1405,20 +1402,14 @@ class UnearthedSettingTab extends PluginSettingTab {
 				);
 
 			const guideEl = containerEl.createDiv({
-				cls: "setting-item-description",
+				cls: "setting-item-description unearthed-local-guide",
 			});
-			guideEl.style.padding = "12px 14px";
-			guideEl.style.marginBottom = "16px";
-			guideEl.style.borderRadius = "8px";
-			guideEl.style.border = "1px solid var(--background-modifier-border)";
-			guideEl.style.backgroundColor = "var(--background-secondary)";
-			guideEl.style.lineHeight = "1.5";
 			guideEl.createEl("strong", {
 				text: "Unearthed Local setup checklist (Desktop & Obsidian Mobile):",
 			});
-			const list = guideEl.createEl("ol");
-			list.style.margin = "8px 0 4px 18px";
-			list.style.padding = "0";
+			const list = guideEl.createEl("ol", {
+				cls: "unearthed-local-guide-list",
+			});
 			list.createEl("li", {
 				text: "In Unearthed Local -> Settings -> Connection Details, set a Secret and click Save.",
 			});
@@ -1642,15 +1633,15 @@ class UnearthedSettingTab extends PluginSettingTab {
 					this.display();
 				})
 			)
-			.addTextArea(
-				(textArea) =>
-					(textArea
-						.setValue(this.plugin.settings.sourceTemplate)
-						.onChange(async (value) => {
-							this.plugin.settings.sourceTemplate = value;
-							await this.plugin.saveSettings();
-						}).inputEl.style.height = "200px")
-			);
+			.addTextArea((textArea) => {
+				textArea
+					.setValue(this.plugin.settings.sourceTemplate)
+					.onChange(async (value) => {
+						this.plugin.settings.sourceTemplate = value;
+						await this.plugin.saveSettings();
+					});
+				textArea.inputEl.addClass("unearthed-template-textarea");
+			});
 
 		new Setting(containerEl)
 			.setName("Quote template")
@@ -1664,15 +1655,15 @@ class UnearthedSettingTab extends PluginSettingTab {
 					this.display();
 				})
 			)
-			.addTextArea(
-				(textArea) =>
-					(textArea
-						.setValue(this.plugin.settings.quoteTemplate)
-						.onChange(async (value) => {
-							this.plugin.settings.quoteTemplate = value;
-							await this.plugin.saveSettings();
-						}).inputEl.style.height = "200px")
-			);
+			.addTextArea((textArea) => {
+				textArea
+					.setValue(this.plugin.settings.quoteTemplate)
+					.onChange(async (value) => {
+						this.plugin.settings.quoteTemplate = value;
+						await this.plugin.saveSettings();
+					});
+				textArea.inputEl.addClass("unearthed-template-textarea");
+			});
 
 		new Setting(containerEl)
 			.setName("Daily reflection template")
@@ -1687,16 +1678,15 @@ class UnearthedSettingTab extends PluginSettingTab {
 					this.display();
 				})
 			)
-			.addTextArea(
-				(textArea) =>
-					(textArea
-						.setValue(this.plugin.settings.dailyReflectionTemplate)
-						.onChange(async (value) => {
-							this.plugin.settings.dailyReflectionTemplate =
-								value;
-							await this.plugin.saveSettings();
-						}).inputEl.style.height = "200px")
-			);
+			.addTextArea((textArea) => {
+				textArea
+					.setValue(this.plugin.settings.dailyReflectionTemplate)
+					.onChange(async (value) => {
+						this.plugin.settings.dailyReflectionTemplate = value;
+						await this.plugin.saveSettings();
+					});
+				textArea.inputEl.addClass("unearthed-template-textarea");
+			});
 
 		new Setting(containerEl)
 			.setName("Root folder")
@@ -1767,12 +1757,12 @@ class UnearthedSettingTab extends PluginSettingTab {
 						});
 
 					input.inputEl.type = "color";
-					input.inputEl.style.width = "50px";
-					input.inputEl.style.height = "24px";
+					input.inputEl.addClass("unearthed-color-input");
 
-					const resetButton = createEl("button");
-					resetButton.textContent = "Reset";
-					resetButton.style.marginLeft = "10px";
+					const resetButton = createEl("button", {
+						cls: "unearthed-color-reset-btn",
+						text: "Reset",
+					});
 					resetButton.addEventListener("click", async () => {
 						this.plugin.settings.customColors[colorName] =
 							DEFAULT_COLOR_MAP[colorName];

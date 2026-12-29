@@ -1,26 +1,31 @@
 # Unearthed (Kindle and KOReader Sync)
 
-> **Wait**: there is an alternative way to sync with Unearthed and that is through **[Unearthed Local](https://unearthed.app/local)** which is an app that you install on your device, where there is no cloud required. Once you have it you can keep it forever. For the Unearthed Local app, you do **not** need to use this Obsidian Plugin.
+> **Works with both Unearthed Online and Unearthed Local!**
 >
-> **Unearthed Local also has a companion mobile app** — **[Unearthed Mobile](https://unearthed.app/mobile)** — so you can access your highlights on the go, right alongside your local setup.
-> 
-Unearthed is a service that seamlessly syncs your Kindle (& KOReader) highlights and notes to your preferred platforms.
-A **Daily Reflection** is served to you that consists of a quote, your note, book, author and location. This plugin allows you to use custom templates to determine how books will appear in Obsidian. It is smart enough to know what quotes/highlights exist already and just append those that are needed.
+> **[Unearthed Local](https://unearthed.app/local)** is a self-hosted, no-cloud version of Unearthed that you buy once and keep forever — available as a desktop app (Windows, macOS, Linux) **and as an always-on Docker version** you can run 24/7 on a NAS, mini PC, or home server.
+>
+> Previously, Unearthed Local could only export directly to a local Obsidian folder on the same computer. Now it works directly with **this Obsidian plugin** too. So you can sync your highlights, articles, and Daily Reflections straight into **Obsidian on desktop and Obsidian Mobile (iOS & Android)** from anywhere over Tailscale.
+>
+> Unearthed Local also comes with a companion mobile app — **[Unearthed Mobile](https://unearthed.app/mobile)**, for reading saved articles/RSS feeds and browsing your highlights on the go.
 
-Currently, Unearthed supports receiving books from:
+Unearthed seamlessly syncs your Kindle and KOReader highlights, notes, and saved articles to your preferred platforms.
 
--   **Kindle**
--   **KOReader**
--   **Unearthed.app** - file import and/or manual creation
+A **Daily Reflection** is served to you each day with a quote, your note, book, author, and location. This plugin lets you use customisable templates so notes appear in Obsidian exactly the way you want, and it is smart enough to know which highlights already exist and only append new ones.
 
-and sending books to:
+Currently, Unearthed supports receiving content from:
 
--   **Obsidian** (via this plugin) (or [Unearthed Local](https://unearthed.app/local))
--   **Mobile** (via [Unearthed Mobile](https://unearthed.app/mobile) — companion app for Unearthed Local)
--   **Notion**
--   **Capacities**
--   **Supernotes**
--   And, of course, the **Unearthed** app itself.
+- **Kindle**
+- **KOReader**
+- **RSS feeds & Read-It-Later articles** *(via Unearthed Local & Unearthed Mobile)*
+- **Manual imports / notes**
+
+and sending to:
+
+- **Obsidian** — desktop & **Obsidian Mobile** via this plugin (works with both **Unearthed Online** and **Unearthed Local**, including the always-on Docker version), or direct-to-vault from desktop Unearthed Local
+- **Mobile** — via [Unearthed Mobile](https://unearthed.app/mobile) *(companion app for Unearthed Local)*
+- **Notion**, **Supernotes** *(Unearthed Online)*
+- **Craft Docs**, **Capacities** *(Unearthed Local)*
+- And, of course, the **Unearthed** app itself.
 
 
 ## Kindle
@@ -40,9 +45,6 @@ You can choose how tags are applied in **Plugin Settings → Tag mode**:
 
 ![image](https://github.com/user-attachments/assets/15ce1a8d-3032-4f32-b4e4-61c9befd1464)
 ![image](https://github.com/user-attachments/assets/06e1332a-9196-4781-95d7-5b3b1a688efa)
-
-## Video Tutorial
-Checkout the Youtube channel for some other hopefully useful videos: [Channel](https://www.youtube.com/@CheersCal)
 
 ## Useful Settings
 
@@ -75,24 +77,34 @@ _Beginning and ending the 'Source(book) template' with '---', will result in the
 
 ![image](https://github.com/user-attachments/assets/50bd5fc9-c13e-4c8c-86db-ddba0a88a4cd)
 
-## How to Sync Your Kindle Books with Obsidian
+## How to Sync from Unearthed Local (Desktop, Always-On Docker & Obsidian Mobile)
 
-1. Choose if you'd prefer to bypass this plugin entirely and install the completely local app instead ([Unearthed Local](https://unearthed.app/local)), which also has a companion mobile app ([Unearthed Mobile](https://unearthed.app/mobile)). Compare them here: [unearthed.app](https://unearthed.app)
-2. If you've chosen to continue with [Unearthed Online](https://unearthed.app/online), create an account on [unearthed.app](https://unearthed.app).
-3. Follow the prompts to sync your Kindle data to Unearthed (this step requires installing a browser extension and creating an Unearthed API key). The browser extension will be linked within unearthed.app, but here are the links again: [Chrome](https://chromewebstore.google.com/detail/unearthed-app/aneeklbnnklhdaipicoakebmbedcgmfb), [Firefox](https://addons.mozilla.org/en-US/firefox/addon/unearthed-app/?utm_source=addons.mozilla.org&utm_medium=referral&utm_content=search)
-4. Once you see that Unearthed is receiving books from Kindle, install the Unearthed plugin in your Obsidian vault.
-5. Create another Unearthed API key within Unearthed.app and paste it into 'Unearthed API key' in the plugin settings.
-6. Get your 'User Id' from the Unearthed.app settings page and paste it into 'Unearthed User ID' in the plugin settings.
-7. Press the "Sync" button next to 'Manual sync'
-8. You can set it to auto-sync each time Obsidian loads, or choose to sync manually from the side panel or the plugin settings.
+If you use **[Unearthed Local](https://unearthed.app/local)** on your computer or running 24/7 in **Docker** on a NAS/home server, you can sync directly into Obsidian on desktop, iOS, and Android:
+
+1. In Unearthed Local, open **Settings → Obsidian** and switch **Obsidian Sync Method** to **Via Obsidian Plugin**.
+2. In **Settings → Connection Details**, set a **Secret** and click **Save**.
+3. Install the **Unearthed** plugin in Obsidian (desktop or **Obsidian Mobile**) and open **Settings → Unearthed**.
+4. Set **Connection mode** to **Unearthed Local (Self-Hosted)**.
+5. Enter your **Server URL**:
+   - **Always-on Docker / Obsidian Mobile / another device (via Tailscale):** `https://unearthed.<your-tailnet>.ts.net`
+   - **Same computer as desktop Unearthed Local:** `http://localhost:6545`
+6. Paste in your **Secret**, click **Test connection**, and hit **Sync** (or enable **Auto sync** so it pulls automatically whenever Obsidian opens).
+
+*(If you run desktop Unearthed Local on the same machine as your Obsidian vault and don't need Obsidian Mobile sync, you can still use Unearthed Local's direct-to-folder export without installing this plugin.)*
+
+## How to Sync from Unearthed Online (Kindle)
+
+1. Compare [Unearthed Online](https://unearthed.app/online) vs [Unearthed Local](https://unearthed.app/local) at [unearthed.app](https://unearthed.app) and create an account if you'd like to use the cloud/online version.
+2. Follow the prompts to sync your Kindle data to Unearthed (this uses the browser extension and an Unearthed API key: [Chrome](https://chromewebstore.google.com/detail/unearthed-app/aneeklbnnklhdaipicoakebmbedcgmfb), [Firefox](https://addons.mozilla.org/en-US/firefox/addon/unearthed-app/?utm_source=addons.mozilla.org&utm_medium=referral&utm_content=search)).
+3. Once your books appear in Unearthed, install the **Unearthed** plugin in your Obsidian vault.
+4. Create an Unearthed API key in Unearthed.app and paste it into **Unearthed API key** in the plugin settings, along with your **User ID**.
+5. Press **Sync** next to **Manual sync** (or enable **Auto sync** to run each time Obsidian loads).
 
 ## How to Sync Your KOReader Books with Obsidian
 
-1. This can also be accomplished with ([Unearthed Local](https://unearthed.app/local). However if you prefer to continue with _Unearthed Online_ Create an account on [unearthed.app](https://unearthed.app).
-2. Following the instructions on [Unearthed KOReader Plugin](https://github.com/Unearthed-App/unearthed-koreader) to install the plugin on your device running KOReader. You'll need an Unearthed API key to connect KOReader and Unearthed together.
-3. Once you see that Unearthed is receiving books from KOReader, install the Unearthed plugin in your Obsidian vault.
-4. Open the plugin settings in Obsidian and paste in another Unearthed API key, then press "Sync."
-5. You can set it to auto-sync each time Obsidian loads, or choose to sync manually from the side panel or the plugin settings.
+1. This works with both [Unearthed Local](https://unearthed.app/local) and *Unearthed Online*. If you're using Unearthed Online, create an account on [unearthed.app](https://unearthed.app).
+2. Follow the instructions on the [Unearthed KOReader Plugin](https://github.com/Unearthed-App/unearthed-koreader) repo to install the plugin on your KOReader device and connect it using an Unearthed API key.
+3. Once your KOReader books appear in Unearthed, install this plugin in Obsidian, paste in your API key and User ID, and hit **Sync**.
 
 ## Open Source & Contributions
 
